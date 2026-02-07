@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>WebOS 11+</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --glass: rgba(30,30,30,0.7);
+      --text: #e5e7eb;
+    }
+
+    body.light {
+      --bg: #e5e7eb;
+      --glass: rgba(255,255,255,0.7);
+      --text: #111827;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg) center/cover no-repeat;
+      color: var(--text);
+      overflow: hidden;
+      transition: 0.3s;
+    }
+
+    #desktop { width:100vw; height:100vh; position:relative; }
+
+    #taskbar {
+      position:absolute;
+      bottom:10px;
+      left:50%;
+      transform:translateX(-50%);
+      height:52px;
+      background: var(--glass);
+      backdrop-filter: blur(25px);
+      border-radius: 16px;
+      display:flex;
+      align-items:center;
+      padding: 0 14px;
+      gap:12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    }
+
+    .task-icon {
+      min-width:38px; height:38px;
+      padding:0 8px;
+      border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer;
+      transition:.2s;
+      font-size:14px;
+    }
+
+    .task-icon:hover { background: rgba(255,255,255,.2); }
+
+    #search {
+      height:34px;
+      width:160px;
+      border:none;
+      border-radius:10px;
+      padding:0 10px;
+      outline:none;
+    }
+
+    #calendar {
+      position:absolute;
+      bottom:80px;
+      right:20px;
+      width:220px;
+      background: var(--glass);
+      backdrop-filter: blur(25px);
+      border-radius:14px;
+      padding:16px;
+      display:none;
+      box-shadow:0 20px 40px rgba(0,0,0,.4);
+    }
+
+    #calendar h4 { margin:0 0 10px 0; }
+
+    #startMenu {
+      position:absolute;
+      bottom:80px;
+      left:50%;
+      transform:translateX(-50%);
+      width:440px; height:520px;
+      background: var(--glass);
+      backdrop-filter: blur(30px);
+      border-radius:18px;
+      padding:20px;
+      display:none;
+    }
+
+    #apps { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .app { text-align:center; padding:12px; border-radius:12px; cursor:pointer; }
+    .app:hover { background: rgba(255,255,255,.15); }
+
+    .window {
+      position:absolute;
+      width:460px;
+      background: var(--glass);
+      backdrop-filter: blur(25px);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:0 25px 50px rgba(0,0,0,.5);
+    }
+
+    .titlebar {
+      height:40px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 12px;
+      cursor:move;
+    }
+
+    .close { width:14px; height:14px; background:#ef4444; border-radius:50%; cursor:pointer; }
+    .content { padding:16px; }
+
+    textarea, input[type=text] {
+      width:100%; padding:8px; border-radius:8px; border:none;
+    }
+  
+    #lockscreen{
+      position:fixed; inset:0;
+      background: linear-gradient(135deg,#020617,#020617cc), var(--bg) center/cover;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:20px;
+      z-index:9999;
+      backdrop-filter: blur(20px);
+    }
+    #lock-time{ font-size:64px; font-weight:600; }
+    #lock-pass{ padding:10px 14px; font-size:16px; border-radius:10px; border:none; }
+    #lockscreen button{ padding:10px 18px; border-radius:10px; border:none; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div id="lockscreen">
+  <div style="position:absolute;top:10px;right:14px;font-size:12px;opacity:.7">senha: 0000</div>
+  <div id="lock-time"></div>
+  <input id="lock-pass" type="password" placeholder="Digite a senha" />
+  <button onclick="unlock()">Entrar</button>
+</div>
+<div id="desktop">
+
+  <div id="startMenu">
+    <h3>Aplicativos</h3>
+    <div id="apps">
+      <div class="app" onclick="openWindow('Notas')">📝<br>Notas</div>
+      <div class="app" onclick="openWindow('Config')">⚙️<br>Config</div>
+      <div class="app" onclick="openWindow('Sobre')">ℹ️<br>Sobre</div>
+      <div class="app" onclick="openWindow('Terminal')">💻<br>Terminal</div>
+      <div class="app" onclick="openWindow('Calculadora')">🧮<br>Calc</div>
+    </div>
+  </div>
+
+  <div id="taskbar">
+    <div class="task-icon" id="startBtn">⊞</div>
+    <input id="search" placeholder="Pesquisar" onkeydown="searchApp(event)">
+    <div class="task-icon" onclick="openWindow('Notas')">📝</div>
+    <div class="task-icon" onclick="openWindow('Calculadora')">🧮</div>
+    <div id="clock" class="task-icon" onclick="toggleCalendar()"></div>
+  </div>
+
+  <div id="calendar">
+    <h4 id="date"></h4>
+    <div id="time"></div>
+  </div>
+</div>
+
+<script>
+  const startMenu = document.getElementById('startMenu');
+  document.getElementById('startBtn').onclick = () => {
+    startMenu.style.display = startMenu.style.display === 'block' ? 'none' : 'block';
+  };
+
+  function searchApp(e){
+    if(e.key==='Enter') openWindow(e.target.value);
+  }
+
+  function openWindow(app){
+    startMenu.style.display='none';
+    const win=document.createElement('div');
+    win.className='window';
+    win.style.top='120px'; win.style.left='120px';
+
+    const bar=document.createElement('div'); bar.className='titlebar';
+    bar.innerHTML=`<span>${app}</span>`;
+    const close=document.createElement('div'); close.className='close'; close.onclick=()=>win.remove();
+    bar.appendChild(close);
+
+    const content=document.createElement('div'); content.className='content';
+
+    if(app==='Notas') content.innerHTML='<textarea rows=8></textarea>';
+    else if(app==='Terminal') content.innerHTML='<p>&gt; WebOS Terminal</p>';
+    else if(app==='Calculadora') content.innerHTML='<input type=text placeholder="2+2"><p>Resultado: 4</p>';
+    else if(app==='Config') content.innerHTML=`
+      <p><b>Tema</b></p>
+      <button onclick="toggleTheme()">Alternar Claro/Escuro</button>
+      <p><b>Papel de parede (URL)</b></p>
+      <input type=text placeholder="Cole a URL" onkeydown="setWallpaper(event)">
+      <hr>
+      <p><b>Sessão</b></p>
+      <button onclick="suspend()">Suspender</button>
+      <button onclick="shutdown()">Desligar</button>
+    `;
+    else content.innerHTML='<p>WebOS 11+<br>Sistema em HTML.</p>';
+
+    win.append(bar,content);
+    desktop.appendChild(win);
+    drag(win,bar);
+  }
+
+  function drag(win,bar){
+    let dx,dy,drag=false;
+    bar.onmousedown=e=>{drag=true;dx=e.clientX-win.offsetLeft;dy=e.clientY-win.offsetTop};
+    document.onmouseup=()=>drag=false;
+    document.onmousemove=e=>{ if(drag){ win.style.left=e.clientX-dx+'px'; win.style.top=e.clientY-dy+'px'; }};
+  }
+
+  function toggleTheme(){ document.body.classList.toggle('light'); }
+
+  function setWallpaper(e){
+    if(e.key==='Enter') document.body.style.backgroundImage=`url(${e.target.value})`;
+  }
+  function updateClock(){
+    const now=new Date();
+    document.getElementById('clock').innerText=
+      now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('date').innerText=
+      now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+    document.getElementById('time').innerText=now.toLocaleTimeString('pt-BR');
+  }
+
+  function toggleCalendar(){
+    const cal=document.getElementById('calendar');
+    cal.style.display=cal.style.display==='block'?'none':'block';
+  }
+
+  setInterval(updateClock,1000);
+  updateClock();
+
+  function updateLockTime(){
+    document.getElementById('lock-time').innerText=
+      new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }
+
+  function unlock(){
+    const pass=document.getElementById('lock-pass').value;
+    if(pass==='0000'){
+      document.getElementById('lockscreen').style.display='none';
+    }else alert('Senha incorreta');
+  }
+
+  setInterval(updateLockTime,1000);
+  updateLockTime();
+  function suspend(){
+    const lock=document.getElementById('lockscreen');
+    lock.style.display='flex';
+    document.getElementById('lock-pass').value='';
+  }
+
+  function shutdown(){
+    document.body.innerHTML=`<div style="position:fixed;inset:0;background:black;display:flex;align-items:center;justify-content:center;color:white;font-size:24px">Desligando...</div>`;
+  }
+
+</script>
+</body>
+</html>
